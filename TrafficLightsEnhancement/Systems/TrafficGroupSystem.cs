@@ -1631,7 +1631,6 @@ public partial class TrafficGroupSystem : GameSystemBase
 
 		EntityManager.TryGetBuffer<EdgeGroupMask>(sourceJunction, false, out var sourceSignals);
 		EntityManager.TryGetBuffer<ConnectedEdge>(sourceJunction, false, out var sourceConnectedEdges);
-		EntityManager.TryGetBuffer<ConnectedEdge>(targetJunction, false, out var targetConnectedEdges);
 
 		if (sourceSignals.Length == 0)
 		{
@@ -1643,6 +1642,8 @@ public partial class TrafficGroupSystem : GameSystemBase
 			EntityManager.AddBuffer<EdgeGroupMask>(targetJunction);
 		}
 
+		// Taken after AddBuffer, which moves the junction and invalidates its buffer handles.
+		EntityManager.TryGetBuffer<ConnectedEdge>(targetJunction, false, out var targetConnectedEdges);
 		EntityManager.TryGetBuffer<EdgeGroupMask>(targetJunction, false, out var targetSignals);
 		targetSignals.Clear();
 
