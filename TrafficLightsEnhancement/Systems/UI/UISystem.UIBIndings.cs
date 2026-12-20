@@ -721,10 +721,9 @@ public partial class UISystem
             // Set to Dynamic mode when entering CustomPhases
             m_CustomTrafficLights.SetMode(CustomTrafficLights.TrafficMode.Dynamic);
             
-            DynamicBuffer<CustomPhaseData> customPhaseDataBuffer;
-            if (!EntityManager.TryGetBuffer(m_SelectedEntity, false, out customPhaseDataBuffer))
+            if (!EntityManager.HasBuffer<CustomPhaseData>(m_SelectedEntity))
             {
-                customPhaseDataBuffer = EntityManager.AddBuffer<CustomPhaseData>(m_SelectedEntity);
+                EntityManager.AddComponent<CustomPhaseData>(m_SelectedEntity);
             }
             if (!EntityManager.HasBuffer<EdgeGroupMask>(m_SelectedEntity))
             {
@@ -734,6 +733,8 @@ public partial class UISystem
             {
                 EntityManager.AddComponent<SubLaneGroupMask>(m_SelectedEntity);
             }
+            // Taken after the AddComponent calls, which move the junction and invalidate its buffer handles.
+            DynamicBuffer<CustomPhaseData> customPhaseDataBuffer = EntityManager.GetBuffer<CustomPhaseData>(m_SelectedEntity);
             if (customPhaseDataBuffer.Length == 0)
             {
                 customPhaseDataBuffer.Add(new CustomPhaseData());
@@ -835,23 +836,24 @@ public partial class UISystem
         var value = JsonConvert.DeserializeAnonymousType(input, definition);
         if (!m_SelectedEntity.Equals(Entity.Null))
         {
-            DynamicBuffer<CustomPhaseData> customPhaseDataBuffer;
-            if (!EntityManager.TryGetBuffer(m_SelectedEntity, false, out customPhaseDataBuffer))
+            if (!EntityManager.HasBuffer<CustomPhaseData>(m_SelectedEntity))
             {
-                customPhaseDataBuffer = EntityManager.AddBuffer<CustomPhaseData>(m_SelectedEntity);
+                EntityManager.AddComponent<CustomPhaseData>(m_SelectedEntity);
             }
+            if (!EntityManager.HasBuffer<EdgeGroupMask>(m_SelectedEntity))
+            {
+                EntityManager.AddComponent<EdgeGroupMask>(m_SelectedEntity);
+            }
+            if (!EntityManager.HasBuffer<SubLaneGroupMask>(m_SelectedEntity))
+            {
+                EntityManager.AddComponent<SubLaneGroupMask>(m_SelectedEntity);
+            }
+            // Taken after the AddComponent calls, which move the junction and invalidate its buffer handles.
+            DynamicBuffer<CustomPhaseData> customPhaseDataBuffer = EntityManager.GetBuffer<CustomPhaseData>(m_SelectedEntity);
+            DynamicBuffer<EdgeGroupMask> edgeGroupMaskBuffer = EntityManager.GetBuffer<EdgeGroupMask>(m_SelectedEntity);
+            DynamicBuffer<SubLaneGroupMask> subLaneGroupMaskBuffer = EntityManager.GetBuffer<SubLaneGroupMask>(m_SelectedEntity);
             customPhaseDataBuffer.RemoveAt(value.index);
 
-            DynamicBuffer<EdgeGroupMask> edgeGroupMaskBuffer;
-            DynamicBuffer<SubLaneGroupMask> subLaneGroupMaskBuffer;
-            if (!EntityManager.TryGetBuffer(m_SelectedEntity, false, out edgeGroupMaskBuffer))
-            {
-                edgeGroupMaskBuffer = EntityManager.AddBuffer<EdgeGroupMask>(m_SelectedEntity);
-            }
-            if (!EntityManager.TryGetBuffer(m_SelectedEntity, false, out subLaneGroupMaskBuffer))
-            {
-                subLaneGroupMaskBuffer = EntityManager.AddBuffer<SubLaneGroupMask>(m_SelectedEntity);
-            }
             for (int i = value.index; i < 16; i++)
             {
                 CustomPhaseUtils.SwapBit(subLaneGroupMaskBuffer, i, i + 1);
